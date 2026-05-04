@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1280"> 
+    <title>Calculation Packing System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { font-family: 'Aparajita', 'Arial Narrow', serif !important; box-sizing: border-box; }
+        body { font-size: 13px; background-color: #f4f6f9; padding: 10px; color: #2c3e50; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        .container { max-width: 1250px; margin: auto; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header-wrapper { text-align: left; margin-bottom: 15px; border-bottom: 2.5px solid #1a5276; padding-bottom: 10px; }
+        .main-header { font-size: 28px; font-weight: bold; color: #1a5276; margin: 0; }
+        .sub-header { font-size: 16px; font-weight: bold; color: #5499c7; margin: 3px 0 0 0; }
+
+        .section-title { font-weight: bold; background: #d6eaf8; padding: 5px 10px; margin-top: 12px; border-left: 6px solid #1a5276; font-size: 15px; color: #1a5276; border-radius: 2px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .grid-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin-bottom: 10px; }
+        input, select { width: 100%; padding: 8px 2px; border: 1px solid #aed6f1; text-align: center; font-size: 15px; font-weight: bold; border-radius: 4px; background: white; }
+        
+        input.locked { background-color: #f0f3f4 !important; color: #7f8c8d; cursor: not-allowed; border: 1px solid #d5dbdb; }
+
+        .assort-container { display: flex; align-items: flex-end; gap: 10px; margin-top: 15px; padding: 10px; background: #fdfefe; border: 1.5px dashed #1a5276; border-radius: 5px; width: fit-content; }
+        .assort-box { display: flex; flex-direction: column; gap: 2px; }
+        .assort-box label { font-size: 12px; font-weight: bold; color: #1a5276; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: flex-start; z-index: 1000; overflow-y: auto; padding: 10px 0; display: none; }
+        .modal-box { background: white; width: 99%; max-width: 1350px; border-radius: 4px; padding: 15px; position: relative; margin-top: 5px; }
+        
+        #captureArea { width: 100%; padding: 5px; background: white; border: 1.5px solid #1a5276; }
+        .summary-header-flex { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 10px; }
+        .info-box { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+        .info-box label { font-weight: bold; color: #1a5276; font-size: 13px; width: 70px; display: inline-block; }
+        .info-box input, #p_unit { width: 160px; height: 24px; border: 1.2px solid #1a5276 !important; padding: 0 5px; font-size: 13px; border-radius: 3px; font-weight: bold; text-align: left; }
+
+        .right-stat-table { border-collapse: collapse; width: 420px; border: 1.5px solid #1a5276; }
+        .right-stat-table th { background: #1a5276; color: white; padding: 3px; font-size: 11px; border: 1px solid #fff; }
+        .right-stat-table td { border: 1px solid #1a5276; padding: 3px; font-weight: bold; font-size: 13px; text-align: center; }
+
+        .main-summary-table { width: 100%; border-collapse: collapse; margin-top: 5px; border: 2.1px solid #1a5276; table-layout: fixed; }
+        .main-summary-table th { background: #1a5276; color: white; padding: 5px 1px; font-size: 13px; border: 1px solid #fff; }
+        .main-summary-table td { border: 1px solid #7f8c8d; text-align: center; font-size: 15px; font-weight: bold; padding: 2px 1px; height: 35px; word-wrap: break-word; overflow: hidden; }
+        
+        .red-alert-cell { background-color: #ffcccc !important; color: #ff0000 !important; font-weight: bold; }
+        .zero-val { color: #FF0000 !important; font-weight: bold; }
+        .text-vibrant-green { color: #008000 !important; } 
+        .text-vibrant-red { color: #FF0000 !important; }
+        .text-vibrant-yellow { color: #B8860B !important; }
+
+        .edit-input { width: 96% !important; height: 28px !important; border: 1.5px solid #3498db !important; text-align: center; font-size: 14px; display: inline-block; padding: 0 2px; }
+        .diff-sup { font-size: 11px; vertical-align: super; font-weight: bold; margin-left: 3px; }
+
+        .btn-action { height: 40px; padding: 0 25px; font-size: 15px; color: white; margin: 8px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .s-btn { height: 35px; border: none; color: white; padding: 0 15px; cursor: pointer; border-radius: 3px; font-weight: bold; margin-right: 5px; }
+
+        #loaderOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; }
+        .spinner-box { width: 45px; height: 45px; border: 5px solid #f3f3f3; border-top: 5px solid #1a5276; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div id="loaderOverlay">
+    <div class="spinner-box"></div>
+    <p id="loaderText" style="margin-top: 15px; font-weight: bold; color: #1a5276;">Processing...</p>
+</div>
+
+<div class="container">
+    <div class="header-wrapper">
+        <div class="main-header">Flamingo Fashions Ltd</div>
+        <div class="sub-header">Packing List Auto System Generated</div>
+    </div>
+    
+    <div class="section-title">Size Name</div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="text" id="s${i}" oninput="syncSize(${i})" placeholder="Size" class="clearable">`);</script></div>
+
+    <div class="section-title">Order Qty</div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="number" id="qty${i}" class="order-input clearable" placeholder="0">`);</script></div>
+
+    <div class="section-title" onclick="toggleCM()">Size-wise Pcs Input (CM) <i class="fas fa-chevron-up" id="cmChevron"></i></div>
+    <div id="cmWrapper">
+        <script>
+            const CMS_VALS = [38, 35, 30, 25, 20];
+            CMS_VALS.forEach((c, idx) => {
+                document.write(`<div class="section-title" style="background:#eef7fe; font-size:12px;">${c} CM Pcs</div><div class="grid-row">`);
+                for(let i=1; i<=11; i++) document.write(`<input type="number" id="cm${idx}_${i}" oninput="autoSync(${idx}, ${i})" placeholder="0" class="clearable lockable">`);
+                document.write(`</div>`);
+            });
+        </script>
+    </div>
+
+    <div class="section-title">All Assort Size & Order Assort Qty Input</div>
+    <div class="assort-container">
+        <div class="assort-box"><label>All Assort Size</label><input type="text" id="assortSizeInput" class="clearable" style="width:250px; height:32px; border:1px solid #1a5276;" placeholder="Example: S.M.L.XL"></div>
+        <div class="assort-box"><label>Order Assort Qty</label><input type="number" id="assortQtyInput" class="clearable" style="width:120px; height:32px; border:1px solid #1a5276;" placeholder="Assort Qty"></div>
+        <button class="s-btn" style="background:#e74c3c; height: 32px;" onclick="triggerAction(resetAssort, 'Resetting Assort...')">Reset Assort</button>
+    </div>
+
+    <div class="section-title">Solid CM Size-wise CM Input</div>
+    <div class="assort-container">
+        <div class="assort-box"><label>File No</label><input type="number" id="fileNoInput" oninput="calculateFileWeights()" class="clearable" style="width: 150px; height: 32px; border: 1px solid #1a5276;" placeholder="File No"></div>
+    </div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="text" id="calc_s${i}" class="locked" readonly placeholder="Size">`);</script></div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="text" id="calc_res${i}" class="locked" readonly placeholder="0.00">`);</script></div>
+
+    <div style="text-align:center; margin-top:20px;">
+        <button class="btn-action" style="background:#27ae60" onclick="triggerAction(processSummary, 'Generating Summary...')">Generate Summary</button>
+        <button class="btn-action" style="background:#f39c12" onclick="triggerAction(resetOnlyOrderQty, 'Resetting Order Qty...')">Reset Order Qty</button>
+        <button class="btn-action" style="background:#e74c3c" onclick="triggerAction(refreshAllData, 'Clearing All Data...')">Refresh All</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="summaryPopup">
+    <div class="modal-box">
+        <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+            <div style="font-weight: bold; color: #1a5276;">Review & Edit Summary</div>
+            <div>
+                <button class="s-btn" id="editBtn" style="background:#3498db" onclick="triggerAction(enableEdit, 'Loading Edit Mode...')">Edit</button>
+                <button class="s-btn" id="saveBtn" style="background:#2ecc71; display:none;" onclick="triggerAction(saveEdit, 'Saving Changes...')">Save</button>
+                <button class="s-btn" id="cancelEditBtn" style="background:#e74c3c; display:none;" onclick="triggerAction(cancelEdit, 'Cancelling...')">Close Edit</button>
+            </div>
+        </div>
+        
+        <div id="captureArea">
+            <div class="summary-header-flex">
+                <div class="info-box">
+                    <h2 style="color:#1a5276; margin:0; font-size: 20px;">Flamingo Fashions Ltd</h2>
+                    <p style="color:#5499c7; margin:0 0 5px 0; font-weight:bold; font-size: 14px;">Packing List Summary Report</p>
+                    <div><label>Order No</label> : <input type="text" id="p_order" placeholder="Enter Order No"></div>
+                    <div><label>Country</label> : <input type="text" id="p_country" placeholder="Enter Country"></div>
+                    <div><label>Unit Name</label> : 
+                        <select id="p_unit">
+                            <option value="">Select Unit</option>
+                            <option>Unit-01</option><option>Unit-02</option><option>Unit-03</option><option>Unit-04</option><option>Unit-05</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="right-stat-table">
+                    <thead><tr><th>CM Type</th><th>Carton</th><th>Total Pcs</th><th>Total CM</th></tr></thead>
+                    <tbody id="statBody"></tbody>
+                    <tfoot id="statFoot" style="background: #d6eaf8; font-weight: bold;"></tfoot>
+                </table>
+            </div>
+            <div id="tableDisplay"></div>
+        </div>
+        <div class="no-print" style="text-align: center; margin-top: 10px;">
+            <button class="s-btn" style="background:#95a5a6" onclick="triggerAction(resetHeader, 'Resetting Header...')">Reset Header</button>
+            <button class="s-btn" style="background:#e74c3c" onclick="triggerAction(saveAsPDF, 'Generating PDF...')">PDF Download</button>
+            <button class="s-btn" style="background:#1a5276;" onclick="triggerAction(closeModal, 'Closing...')">Close Window</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isSummaryGenerated = false;
+
+    function triggerAction(callback, message) {
+        document.getElementById('loaderText').innerText = message;
+        document.getElementById('loaderOverlay').style.display = 'flex';
+        setTimeout(() => { 
+            try {
+                callback(); 
+            } catch(e) {
+                console.error(e);
+                alert("Error generating summary. Check input data.");
+            }
+            document.getElementById('loaderOverlay').style.display = 'none'; 
+        }, 600);
+    }
+
+    function toggleCM() {
+        let wrapper = document.getElementById('cmWrapper');
+        let chev = document.getElementById('cmChevron');
+        wrapper.style.display = (wrapper.style.display === "none") ? "block" : "none";
+        chev.className = (wrapper.style.display === "none") ? "fas fa-chevron-down" : "fas fa-chevron-up";
+    }
+
+    function syncSize(idx) { 
+        let val = document.getElementById('s'+idx).value;
+        if(document.getElementById('calc_s'+idx)) document.getElementById('calc_s'+idx).value = val;
+    }
+
+    function autoSync(rowIdx, colIdx) {
+        if(isSummaryGenerated) return; 
+        let val = parseFloat(document.getElementById(`cm${rowIdx}_${colIdx}`).value) || 0;
+        if (val > 0) {
+            CMS_VALS.forEach((cm, j) => {
+                let target = document.getElementById(`cm${j}_${colIdx}`);
+                if (j < rowIdx) {
+                    target.value = 0; target.readOnly = true; target.classList.add('locked');
+                } else if (j > rowIdx) {
+                    target.value = Math.round((val / CMS_VALS[rowIdx]) * cm);
+                    target.readOnly = true; target.classList.add('locked');
+                }
+            });
+        } else {
+            CMS_VALS.forEach((_, j) => {
+                let target = document.getElementById(`cm${j}_${colIdx}`);
+                target.value = ''; target.readOnly = false; target.classList.remove('locked');
+            });
+        }
+        calculateFileWeights();
+    }
+
+    function calculateFileWeights() {
+        let fNo = parseFloat(document.getElementById('fileNoInput').value) || 0;
+        for (let i = 1; i <= 11; i++) {
+            let sPcs = 0, sCm = 0;
+            for(let r=0; r<5; r++) {
+                let v = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                if(v > 0) { sPcs = v; sCm = CMS_VALS[r]; break; }
+            }
+            if(document.getElementById('calc_res' + i)) {
+                document.getElementById('calc_res' + i).value = (sPcs > 0 && sCm > 0 && fNo > 0) ? ((sCm / sPcs) * fNo).toFixed(2) : "0.00";
+            }
+        }
+    }
+
+    function getVibrantTextClass(fill) {
+        let f = parseFloat(fill);
+        if (!f || f <= 0) return "zero-val";
+        if (f >= 88 && f <= 105) return "text-vibrant-green"; 
+        if (f >= 70 && f < 88) return "text-vibrant-yellow";  
+        return "text-vibrant-red"; 
+    }
+
+    function getAssortNearestCM(target) {
+        if (target <= 20) return 20;
+        let sorted = [...CMS_VALS].sort((a,b) => a-b);
+        let best = sorted[0];
+        for(let cm of sorted) {
+            if(Math.abs(cm - target) <= 1.5 || cm <= target) best = cm;
+        }
+        return best;
+    }
+
+    function processSummary() {
+        isSummaryGenerated = true;
+        document.querySelectorAll('.lockable').forEach(input => {
+            input.readOnly = true;
+            input.classList.add('locked');
+        });
+
+        let tableHtml = `<table class="main-summary-table" id="summaryTable"><thead><tr><th>Size</th><th>Order Qty</th><th>Solid Pcs</th><th>Solid Cm</th><th>Solid Ctn</th><th>Solid Total</th><th>Solid Fill%</th><th>Loose Pcs</th><th>Loose Cm</th><th>Loose Ctn</th><th>Loose Total</th><th>Loose Fill%</th></tr></thead><tbody>`;
+        
+        let assortSizeInput = document.getElementById('assortSizeInput').value;
+        let assortQtyInput = parseFloat(document.getElementById('assortQtyInput').value) || 0;
+
+        // --- UPDATED ASSORT LOGIC (Solid & Loose both use Size X Value) ---
+        if(assortQtyInput > 0 && assortSizeInput.includes('.')) {
+            let sizes = assortSizeInput.split('.');
+            let totalInputSolidPcs = 0;
+            let maxInputCm = 20;
+            let validSizes = sizes.length; 
+
+            for(let i=1; i<=11; i++) {
+                let sName = document.getElementById('s'+i).value;
+                if(sizes.includes(sName)) {
+                    for(let r=0; r<5; r++) {
+                        let v = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                        if(v > 0) { 
+                            totalInputSolidPcs += v; 
+                            if(CMS_VALS[r] > maxInputCm) maxInputCm = CMS_VALS[r];
+                            break; 
+                        }
+                    }
+                }
+            }
+
+            if(validSizes > 0 && totalInputSolidPcs > 0) {
+                // ???? ???????????
+                let solidCalculatedVal = Math.floor((totalInputSolidPcs / validSizes) / validSizes);
+                let assortDisplaySolidPcs = `${validSizes} X ${solidCalculatedVal}`;
+                let assortSolidPcsNumericValue = validSizes * solidCalculatedVal;
+                
+                let sCtn = Math.floor(assortQtyInput / assortSolidPcsNumericValue);
+                let sTotal = assortSolidPcsNumericValue * sCtn;
+                let lTotal = assortQtyInput - sTotal;
+                
+                // ??? ??????????? (????? ????? ??? ???? ??? ?? ?????)
+                let assortDisplayLoosePcs = "0";
+                let assortLoosePcsNumericValue = 0;
+                if(lTotal > 0) {
+                    let looseCalculatedVal = Math.floor((lTotal / validSizes)); 
+                    // ??? ????? ? ?? (???? ? ???? ?????? ?? ?), ??? ?????? ?? ?????? ???????
+                    if(looseCalculatedVal > 0) {
+                        assortDisplayLoosePcs = `${validSizes} X ${looseCalculatedVal}`;
+                        assortLoosePcsNumericValue = validSizes * looseCalculatedVal;
+                    } else {
+                        assortDisplayLoosePcs = lTotal;
+                        assortLoosePcsNumericValue = lTotal;
+                    }
+                }
+
+                let solidAlert = (sCtn <= 0) ? "red-alert-cell" : "";
+                
+                let lCm = 0;
+                if(lTotal > 0) {
+                    let calculatedLCm = (maxInputCm / assortSolidPcsNumericValue) * lTotal;
+                    lCm = getAssortNearestCM(calculatedLCm);
+                }
+
+                let lFill = lTotal > 0 ? ((lTotal / ((assortSolidPcsNumericValue / maxInputCm) * lCm)) * 100).toFixed(1) : 0;
+
+                tableHtml += `<tr style="background:#f4f6f9;" data-row="assort" data-orig-qty="${assortQtyInput}" data-input-pcs="${assortSolidPcsNumericValue}" data-input-cm="${maxInputCm}">
+                    <td style="font-size:11px; word-break: break-all;">${assortSizeInput.split('.').join(' ')}</td>
+                    <td class="order-cell">${assortQtyInput}<span class="diff-sup"></span></td>
+                    <td class="s-pcs ${solidAlert}">${sCtn > 0 ? assortDisplaySolidPcs : 0}</td>
+                    <td class="s-cm ${solidAlert}">${sCtn > 0 ? maxInputCm : 0}</td>
+                    <td class="s-ctn ${solidAlert}">${sCtn > 0 ? sCtn : 0}</td>
+                    <td class="s-tot ${solidAlert}">${sTotal}</td>
+                    <td class="s-fill ${solidAlert}">${sCtn > 0 ? '100%' : '0%'}</td>
+                    <td class="l-pcs">${lTotal > 0 ? assortDisplayLoosePcs : 0}</td>
+                    <td class="l-cm">${lCm}</td><td class="l-ctn">${lTotal > 0 ? 1 : 0}</td><td class="l-tot">${lTotal}</td>
+                    <td class="l-fill ${getVibrantTextClass(lFill)}">${lFill}%</td></tr>`;
+            }
+        }
+
+        // --- SIZE WISE LOGIC ---
+        for(let i=1; i<=11; i++) {
+            let size = document.getElementById('s'+i).value, qty = parseFloat(document.getElementById('qty'+i).value) || 0;
+            if(!size || qty <= 0) continue;
+
+            let basePcs = 0, baseCm = 38;
+            for(let r=0; r<5; r++) {
+                let v = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                if(v > 0) { basePcs = v; baseCm = CMS_VALS[r]; break; }
+            }
+
+            if(basePcs > 0) {
+                let sCtn = Math.floor(qty / basePcs);
+                let rem = qty % basePcs;
+                let solidAlert = (sCtn <= 0) ? "red-alert-cell" : "";
+                
+                let finalLPcs = rem, finalLCm = 0, finalLCtn = rem > 0 ? 1 : 0, finalLTot = rem;
+                if (rem > 0) {
+                    let calcCm = (baseCm / basePcs) * rem;
+                    finalLCm = getAssortNearestCM(calcCm);
+                }
+                let lFillPerc = finalLTot > 0 ? ((finalLPcs / ((basePcs / baseCm) * finalLCm)) * 100).toFixed(1) : 0;
+
+                tableHtml += `<tr data-row="${i}" data-orig-qty="${qty}" data-input-pcs="${basePcs}" data-input-cm="${baseCm}">
+                    <td>${size}</td><td class="order-cell">${qty}<span class="diff-sup"></span></td>
+                    <td class="s-pcs ${solidAlert}">${sCtn > 0 ? basePcs : 0}</td>
+                    <td class="s-cm ${solidAlert}">${sCtn > 0 ? baseCm : 0}</td>
+                    <td class="s-ctn ${solidAlert}">${sCtn > 0 ? sCtn : 0}</td>
+                    <td class="s-tot ${solidAlert}">${sCtn > 0 ? (basePcs * sCtn) : 0}</td>
+                    <td class="s-fill ${solidAlert}">${sCtn > 0 ? "100%" : "0%"}</td>
+                    <td class="l-pcs ${finalLTot==0?'zero-val':''}">${finalLPcs}</td>
+                    <td class="l-cm ${finalLTot==0?'zero-val':''}">${finalLCm}</td>
+                    <td class="l-ctn ${finalLTot==0?'zero-val':''}">${finalLCtn}</td>
+                    <td class="l-tot ${finalLTot==0?'zero-val':''}">${finalLTot}</td>
+                    <td class="l-fill ${getVibrantTextClass(lFillPerc)}">${lFillPerc}%</td></tr>`;
+            }
+        }
+
+        tableHtml += `</tbody><tr class="g-total-row" style="background:#1a5276; color:white; font-weight:bold;"><td>Total</td><td id="gt-order"></td><td>-</td><td>-</td><td id="gt-sctn"></td><td id="gt-stot"></td><td>-</td><td>-</td><td>-</td><td id="gt-lctn"></td><td id="gt-ltot"></td><td>-</td></tr></table>`;
+        document.getElementById('tableDisplay').innerHTML = tableHtml;
+        updateGrandTotals();
+        document.getElementById('summaryPopup').style.display = 'flex';
+    }
+
+    function updateGrandTotals() {
+        let rows = document.querySelectorAll('#summaryTable tbody tr'), g = { ord:0, sctn:0, stot:0, lctn:0, ltot:0 }, stats = {};
+        rows.forEach(row => {
+            let sc = row.querySelector('.s-ctn input') ? parseFloat(row.querySelector('.s-ctn input').value) || 0 : parseFloat(row.querySelector('.s-ctn')?.innerText) || 0;
+            let lc = row.querySelector('.l-ctn input') ? parseFloat(row.querySelector('.l-ctn input').value) || 0 : parseFloat(row.querySelector('.l-ctn')?.innerText) || 0;
+            let scm = row.querySelector('.s-cm select') ? parseInt(row.querySelector('.s-cm select').value) : parseInt(row.querySelector('.s-cm')?.innerText) || 0;
+            let lcm = row.querySelector('.l-cm select') ? parseInt(row.querySelector('.l-cm select').value) : parseInt(row.querySelector('.l-cm')?.innerText) || 0;
+            
+            let spNode = row.querySelector('.s-pcs input') ? row.querySelector('.s-pcs input').value : row.querySelector('.s-pcs')?.innerText || "0";
+            let lpNode = row.querySelector('.l-pcs input') ? row.querySelector('.l-pcs input').value : row.querySelector('.l-pcs')?.innerText || "0";
+            let spVal = spNode.includes('X') ? eval(spNode.replace('X','*')) : parseFloat(spNode) || 0;
+            let lpVal = lpNode.includes('X') ? eval(lpNode.replace('X','*')) : parseFloat(lpNode) || 0;
+
+            let sTotVal = spVal * sc;
+            let lTotVal = lpVal * lc;
+
+            g.stot += sTotVal; g.sctn += sc;
+            g.ltot += lTotVal; g.lctn += lc;
+
+            if(scm > 0 && sc > 0) { if(!stats[scm]) stats[scm]={ctn:0,pcs:0}; stats[scm].ctn += sc; stats[scm].pcs += sTotVal; }
+            if(lcm > 0 && lc > 0) { if(!stats[lcm]) stats[lcm]={ctn:0,pcs:0}; stats[lcm].ctn += lc; stats[lcm].pcs += lTotVal; }
+        });
+        
+        g.ord = g.stot + g.ltot;
+        document.getElementById('gt-order').innerText = g.ord + " Pcs";
+        document.getElementById('gt-sctn').innerText = g.sctn + " Ctn";
+        document.getElementById('gt-stot').innerText = g.stot + " Pcs";
+        document.getElementById('gt-lctn').innerText = g.lctn + " Ctn";
+        document.getElementById('gt-ltot').innerText = g.ltot + " Pcs";
+
+        let sHtml = "";
+        Object.keys(stats).sort((a,b)=>b-a).forEach(cm => {
+            sHtml += `<tr><td>${cm} Cm</td><td>${stats[cm].ctn} Ctn</td><td>${stats[cm].pcs} Pcs</td><td>${cm * stats[cm].ctn} Cm</td></tr>`;
+        });
+        document.getElementById('statBody').innerHTML = sHtml;
+        document.getElementById('statFoot').innerHTML = `<tr><td>G. Total</td><td>${g.sctn + g.lctn} Ctn</td><td>${g.stot + g.ltot} Pcs</td><td>-</td></tr>`;
+    }
+
+    function enableEdit() {
+        document.getElementById('editBtn').style.display = 'none';
+        document.getElementById('saveBtn').style.display = 'inline-block';
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        document.querySelectorAll('#summaryTable tr[data-row]').forEach(row => {
+            ['s-pcs', 's-ctn', 'l-pcs', 'l-ctn'].forEach(cls => {
+                let td = row.querySelector('.'+cls);
+                if(td) {
+                    let currentVal = td.innerText;
+                    td.innerHTML = `<input type="text" value="${currentVal}" class="edit-input" oninput="liveUpdate(this)">`;
+                }
+            });
+            ['s-cm', 'l-cm'].forEach(cls => {
+                let td = row.querySelector('.'+cls);
+                if(td) {
+                    let cur = parseInt(td.innerText) || 0;
+                    let opt = `<select class="edit-input" onchange="liveUpdate(this)">`;
+                    CMS_VALS.forEach(v => opt += `<option value="${v}" ${v==cur?'selected':''}>${v}</option>`);
+                    opt += `<option value="0" ${cur==0?'selected':''}>0</option></select>`;
+                    td.innerHTML = opt;
+                }
+            });
+        });
+    }
+
+    function liveUpdate(el) {
+        let row = el.closest('tr');
+        let inputPcs = parseFloat(row.getAttribute('data-input-pcs')) || 1;
+        let inputCm = parseFloat(row.getAttribute('data-input-cm')) || 38;
+        let origQty = parseFloat(row.getAttribute('data-orig-qty')) || 0;
+        
+        let sp = row.querySelector('.s-pcs input')?.value || "0";
+        let sc = parseFloat(row.querySelector('.s-ctn input')?.value) || 0;
+        let lp = row.querySelector('.l-pcs input')?.value || "0";
+        let lc = parseFloat(row.querySelector('.l-ctn input')?.value) || 0;
+
+        let spVal = sp.includes('X') ? eval(sp.replace('X','*')) : parseFloat(sp) || 0;
+        let lpVal = lp.includes('X') ? eval(lp.replace('X','*')) : parseFloat(lp) || 0;
+        let scm = parseInt(row.querySelector('.s-cm select')?.value) || 0;
+        let lcm = parseInt(row.querySelector('.l-cm select')?.value) || 0;
+
+        let sTot = spVal * sc;
+        let lTot = lpVal * lc;
+        let rowTotal = sTot + lTot;
+        let diff = rowTotal - origQty;
+
+        row.querySelector('.order-cell').innerHTML = `${rowTotal}<span class="diff-sup" style="color:${diff>=0?'green':'red'}">(${diff>=0?'+':''}${diff})</span>`;
+        if(row.querySelector('.s-tot')) row.querySelector('.s-tot').innerText = sTot;
+        if(row.querySelector('.l-tot')) row.querySelector('.l-tot').innerText = lTot;
+
+        let sFill = scm > 0 ? (spVal / ((inputPcs/inputCm)*scm)) * 100 : 0;
+        let lFill = lcm > 0 ? (lpVal / ((inputPcs/inputCm)*lcm)) * 100 : 0;
+
+        let sfNode = row.querySelector('.s-fill');
+        if(sfNode) { sfNode.innerText = sFill.toFixed(1)+'%'; if(sc > 0) sfNode.className = 's-fill '+getVibrantTextClass(sFill); }
+        let lfNode = row.querySelector('.l-fill');
+        if(lfNode) { lfNode.innerText = lFill.toFixed(1)+'%'; lfNode.className = 'l-fill '+getVibrantTextClass(lFill); }
+
+        updateGrandTotals();
+    }
+
+    function saveEdit() {
+        document.querySelectorAll('#summaryTable tr td input, #summaryTable tr td select').forEach(input => {
+            let val = input.value;
+            let td = input.parentElement;
+            td.innerText = val == 0 ? "0" : val;
+        });
+        document.getElementById('saveBtn').style.display='none';
+        document.getElementById('cancelEditBtn').style.display='none';
+        document.getElementById('editBtn').style.display='inline-block';
+    }
+
+    function saveAsPDF() { 
+        let ord = document.getElementById('p_order').value || 'Order';
+        let cnt = document.getElementById('p_country').value || 'Country';
+        html2pdf().set({ 
+            margin: [0.1, 0.1, 0.1, 0.1], 
+            filename: ord + '_' + cnt + '.pdf', 
+            image: { type: 'jpeg', quality: 0.98 }, 
+            html2canvas: { scale: 2, scrollY: 0 }, 
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } 
+        }).from(document.getElementById('captureArea')).save();
+    }
+
+    function refreshAllData() {
+        isSummaryGenerated = false;
+        document.querySelectorAll('.clearable').forEach(i => {
+            i.value = ''; i.readOnly = false; i.classList.remove('locked');
+        });
+        document.querySelectorAll('.lockable').forEach(i => {
+            i.value = ''; i.readOnly = false; i.classList.remove('locked');
+        });
+        document.getElementById('cmChevron').className = "fas fa-chevron-up";
+        document.getElementById('cmWrapper').style.display = "block";
+        document.getElementById('fileNoInput').value = '';
+        for(let i=1; i<=11; i++) if(document.getElementById('calc_res'+i)) document.getElementById('calc_res'+i).value = '';
+    }
+
+    function closeModal() { document.getElementById('summaryPopup').style.display = 'none'; }
+    function resetAssort() { document.getElementById('assortSizeInput').value=''; document.getElementById('assortQtyInput').value=''; }
+    function resetOnlyOrderQty() { document.querySelectorAll('.order-input').forEach(i => i.value = ''); }
+    function resetHeader() { document.getElementById('p_order').value=''; document.getElementById('p_country').value=''; document.getElementById('p_unit').selectedIndex=0; }
+    function cancelEdit() { processSummary(); }
+</script>
+</body>
+</html>
